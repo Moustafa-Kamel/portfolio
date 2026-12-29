@@ -22,8 +22,13 @@ export function SectionReveal() {
       animation.onfinish = animation.oncancel = () => running.delete(animation);
     }
 
+    let initial = true;
     const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
+      for (const { target, isIntersecting, boundingClientRect } of entries) {
+        if (initial && boundingClientRect.top < window.innerHeight) {
+          observer.unobserve(target);
+          continue;
+        }
         if (!isIntersecting) continue;
         observer.unobserve(target);
         if (target.contains(document.activeElement)) continue;
@@ -48,6 +53,7 @@ export function SectionReveal() {
           ], { duration: 420, easing: "cubic-bezier(.2,.78,.2,1)" });
         }
       }
+      initial = false;
     });
 
     const arrivals = new IntersectionObserver((entries) => {
@@ -63,12 +69,41 @@ export function SectionReveal() {
       }
     }, { threshold: 0.2 });
 
-    document.querySelectorAll(content).forEach((el) => {
-      if (el.getBoundingClientRect().top >= window.innerHeight) observer.observe(el);
-    });
+    document.querySelectorAll(content).forEach((el) => observer.observe(el));
     document.querySelectorAll(icons).forEach((el) => arrivals.observe(el));
 
+    function triggerBounce(event: PointerEvent) {
+      if (reduced.matches || !(event.target instanceof Element)) return;
+      const glyph = event.target.closest<HTMLElement>(".pf-glyph");
+      if (!glyph || glyph.classList.contains("is-active")) return;
+
+      glyph.classList.add("is-active");
+      glyph.getAnimations().forEach((animation) => animation.cancel());
+      const lift = glyph.closest("[data-large]") ? "-0.19em" : "-0.22em";
+      const anim = glyph.animate(
+        [
+          { transform: "translateY(0) scale(1)" },
+          { transform: "translateY(0.035em) scale(1.08, 0.90)", offset: 0.09 },
+          {
+            transform: `translateY(${lift}) scale(0.95, 1.10) rotate(-4deg)`,
+            offset: 0.34,
+          },
+          { transform: "translateY(0.035em) scale(1.07, 0.91)", offset: 0.56 },
+          { transform: "translateY(-0.055em) scale(0.99, 1.035)", offset: 0.74 },
+          { transform: "translateY(0) scale(1)" },
+        ],
+        { duration: 480, easing: "ease-out" }
+      );
+      const done = () => glyph.classList.remove("is-active");
+      anim.finished.then(done, done);
+    }
+
+    function hover(event: PointerEvent) {
+      if (event.pointerType !== "touch") triggerBounce(event);
+    }
+
     function press(event: PointerEvent) {
+      if (event.pointerType === "touch") triggerBounce(event);
       if (!(event.target instanceof Element)) return;
       const control = event.target.closest("a, button, .pf-skill, .pf-degree, .pf-place, .pf-details li");
       control?.querySelectorAll("svg").forEach((icon) => {
@@ -85,11 +120,13 @@ export function SectionReveal() {
     function cancel() {
       running.forEach((animation) => animation.cancel());
     }
+    document.addEventListener("pointerover", hover, { passive: true });
     document.addEventListener("pointerdown", press, { passive: true });
     reduced.addEventListener("change", cancel);
     return () => {
       observer.disconnect();
       arrivals.disconnect();
+      document.removeEventListener("pointerover", hover);
       document.removeEventListener("pointerdown", press);
       reduced.removeEventListener("change", cancel);
       cancel();

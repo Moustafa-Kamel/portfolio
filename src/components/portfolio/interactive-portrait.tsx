@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef } from "react";
 
 interface InteractivePortraitProps {
@@ -12,7 +11,7 @@ interface InteractivePortraitProps {
 
 /**
  * PORT-UI-001 optimized interactive portrait:
- * - Static optimized alpha WebP (1060x1490, lossless) used directly and via CSS mask URL.
+ * - Responsive WebP with a separate lossless silhouette for the tint.
  * - Dark-mode tint (#2037D5 @ 26%) fades on hover or 1050ms touch release; light mode stays natural.
  * - Zero React state updates per pointermove.
  * - Single rAF lerp loop with no competing CSS transition on transform.
@@ -202,15 +201,21 @@ export function InteractivePortrait({
       <div className="pf-portrait-wash" aria-hidden="true" />
       <div className="pf-portrait-cut">
         <div ref={subjectRef} className="pf-portrait-subject">
-          <Image
+          {/* Static variants avoid a runtime image transformation on the LCP path. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src={src}
             alt={alt}
             width={width}
             height={height}
-            priority
+            srcSet={[180, 340, 480, 540, 680, 820, 1060]
+              .map((size) => `/images/profile/portrait-${size}.webp ${size}w`)
+              .join(", ")}
+            sizes="(max-width: 720px) clamp(130px, 39.48vw, 171px), (max-width: 880px) 26.23vw, (max-width: 990px) calc(28.2vw - 4.7px), (max-width: 1130px) calc(29.17vw - 9.72px), 338px"
+            fetchPriority="high"
+            loading="eager"
             draggable={false}
             className="pf-portrait-img"
-            unoptimized
           />
           <span className="pf-portrait-veil" aria-hidden="true" />
         </div>

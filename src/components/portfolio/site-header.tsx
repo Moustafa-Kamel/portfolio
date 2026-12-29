@@ -48,7 +48,7 @@ export function SiteHeader({ brandName, items, githubUrl, resumeUrl }: SiteHeade
       }
     }
 
-    updateActive();
+    if (window.scrollY > 0) updateActive();
     window.addEventListener("scroll", updateActive, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
     return () => {

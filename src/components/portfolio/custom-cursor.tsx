@@ -3,22 +3,23 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Lightweight fine-pointer visual accent (PORT-UI-001):
- * - Preserves the native OS cursor at all times (no global `cursor: none !important`).
- * - Avoids `mix-blend-mode: difference` backdrop readback overhead.
+ * Fine-pointer dot with native fallback for controls and accessibility modes.
+ * - V8.1 hotspot and trail, with blending limited to the small trail.
  * - Zero React state updates per pointermove.
  * - Stops rAF loop immediately once idle/converged, blurred, hidden, modal open, or reduced-motion.
  */
 export function CustomCursor() {
+  const dotRef = useRef<HTMLDivElement>(null);
   const ambientRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    const dot = dotRef.current;
     const ambient = ambientRef.current;
     const follower = followerRef.current;
     const tip = tipRef.current;
-    if (!ambient || !follower || !tip) return;
+    if (!dot || !ambient || !follower || !tip) return;
 
     const fineMedia = window.matchMedia(
       "(any-pointer: fine) and (forced-colors: none)"
@@ -38,12 +39,14 @@ export function CustomCursor() {
     }
 
     function hide() {
+      document.documentElement.classList.remove("pf-custom-cursor");
       active = false;
       lastTime = 0;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      dot?.classList.remove("is-visible", "is-down");
       ambient?.classList.remove("is-visible");
       follower?.classList.remove("is-visible", "is-down", "is-link", "is-caption");
     }
@@ -51,14 +54,14 @@ export function CustomCursor() {
     function glide(now: number) {
       rafId = 0;
       if (!active || !follower) return;
-      const dt = Math.min(50, lastTime ? now - lastTime : 16);
+      const dt = Math.min(50, now - lastTime || 16);
       lastTime = now;
-      const blend = 1 - Math.exp(-dt / 52);
+      const blend = 1 - Math.exp(-dt / 45);
       fx += (x - fx) * blend;
       fy += (y - fy) * blend;
       follower.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0)`;
 
-      if (Math.hypot(x - fx, y - fy) > 0.35) {
+      if (Math.hypot(x - fx, y - fy) > 0.25) {
         rafId = requestAnimationFrame(glide);
       } else {
         fx = x;
@@ -69,13 +72,13 @@ export function CustomCursor() {
     }
 
     function updateTarget(target: EventTarget | null) {
-      if (!ambient || !follower || !tip) return;
+      if (!dot || !ambient || !follower || !tip) return;
       if (
         !fineMedia.matches ||
         reducedMedia.matches ||
         isDialogOpen() ||
         !(target instanceof Element) ||
-        target.closest("input, textarea, select, iframe, [contenteditable='true']")
+        target.closest("input, textarea, select, iframe, [contenteditable]:not([contenteditable='false'])")
       ) {
         hide();
         return;
@@ -92,15 +95,18 @@ export function CustomCursor() {
       }
       follower.classList.toggle("is-caption", Boolean(caption));
       follower.classList.toggle("is-link", isInteractive && !caption);
-      follower.classList.toggle("is-flip-x", x > window.innerWidth - 140);
-      follower.classList.toggle("is-flip-y", y > window.innerHeight - 64);
+      follower.classList.toggle("is-flip-x", x > window.innerWidth - 142);
+      follower.classList.toggle("is-flip-y", y > window.innerHeight - 68);
 
       if (!active) {
         fx = x;
         fy = y;
         follower.style.transform = `translate3d(${fx.toFixed(1)}px, ${fy.toFixed(1)}px, 0)`;
       }
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      dot.classList.add("is-visible");
       ambient.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      document.documentElement.classList.add("pf-custom-cursor");
       active = true;
       ambient.classList.add("is-visible");
       follower.classList.add("is-visible");
@@ -123,11 +129,19 @@ export function CustomCursor() {
     function onPointerDown(e: PointerEvent) {
       if (e.pointerType !== "mouse") return;
       onPointerMove(e);
-      if (active) follower?.classList.add("is-down");
+      if (active) {
+        dot?.classList.add("is-down");
+        follower?.classList.add("is-down");
+      }
     }
 
     function onPointerUp() {
+      dot?.classList.remove("is-down");
       follower?.classList.remove("is-down");
+    }
+
+    function onScroll() {
+      if (active) updateTarget(document.elementFromPoint(x, y));
     }
 
     function onKeyDown(e: KeyboardEvent) {
@@ -138,8 +152,16 @@ export function CustomCursor() {
       if (document.hidden) hide();
     }
 
+    const dialogs = new MutationObserver(() => {
+      if (isDialogOpen()) hide();
+    });
+    document.querySelectorAll("dialog").forEach((dialog) => {
+      dialogs.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+    });
+
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
     document.addEventListener("pointerleave", hide);
     document.addEventListener("pointercancel", hide);
@@ -151,8 +173,10 @@ export function CustomCursor() {
 
     return () => {
       hide();
+      dialogs.disconnect();
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointerup", onPointerUp);
       document.removeEventListener("pointerleave", hide);
       document.removeEventListener("pointercancel", hide);
@@ -167,6 +191,7 @@ export function CustomCursor() {
   return (
     <>
       <div ref={ambientRef} className="pf-ambient" aria-hidden="true" />
+      <div ref={dotRef} className="pf-cursor-dot" aria-hidden="true" />
       <div ref={followerRef} className="pf-follower" aria-hidden="true">
         <span className="pf-follower-ring" />
         <span ref={tipRef} className="pf-follower-tip" />

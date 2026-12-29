@@ -25,7 +25,7 @@ export function TechStackSection({ skills }: TechStackSectionProps) {
         <LetterText text="Tech stack" />
         <span aria-hidden="true">.</span>
       </h2>
-      <ul>
+      <ul aria-label="Tech stack">
         {skills.map((skill) => (
           <li key={skill.id} className="pf-skill" data-skill={skill.id}>
             <span

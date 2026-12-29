@@ -212,6 +212,7 @@ export const about = {
 export const education: readonly EducationItem[] = [
   {
     institution: "Route Academy",
+    verificationUrl: "https://routeeg.com/verify/dkBxZLm6ZCrccZYEVq4Tog",
     program: "Full-Stack Web Development Program — Frontend Track",
     status: "Completed",
     completionDate: "November 2026",

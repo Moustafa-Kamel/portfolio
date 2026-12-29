@@ -1,9 +1,16 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { ProjectId, ProjectRecord } from "@/types/portfolio";
+
+import {
+  CaseTrackerPreview,
+  CosmosPreview,
+  FreshCartPreview,
+  NutriPlanPreview,
+  SocialAppPreview,
+} from "./lazy-previews";
 
 const LoadingPreview = () => (
   <div
@@ -19,39 +26,18 @@ const LoadingPreview = () => (
   </div>
 );
 
-const DynamicCaseTracker = dynamic(
-  () => import("./case-tracker-preview").then((m) => m.CaseTrackerPreview),
-  { ssr: false, loading: LoadingPreview }
-);
-const DynamicFreshCart = dynamic(
-  () => import("./freshcart-preview").then((m) => m.FreshCartPreview),
-  { ssr: false, loading: LoadingPreview }
-);
-const DynamicSocialApp = dynamic(
-  () => import("./social-app-preview").then((m) => m.SocialAppPreview),
-  { ssr: false, loading: LoadingPreview }
-);
-const DynamicCosmos = dynamic(
-  () => import("./cosmos-preview").then((m) => m.CosmosPreview),
-  { ssr: false, loading: LoadingPreview }
-);
-const DynamicNutriPlan = dynamic(
-  () => import("./nutriplan-preview").then((m) => m.NutriPlanPreview),
-  { ssr: false, loading: LoadingPreview }
-);
-
 function ModalContent({ id }: { id: ProjectId }) {
   switch (id) {
     case "case-tracker":
-      return <DynamicCaseTracker mode="modal" />;
+      return <CaseTrackerPreview mode="modal" />;
     case "freshcart":
-      return <DynamicFreshCart mode="modal" />;
+      return <FreshCartPreview mode="modal" />;
     case "social-app":
-      return <DynamicSocialApp mode="modal" />;
+      return <SocialAppPreview mode="modal" />;
     case "cosmos":
-      return <DynamicCosmos mode="modal" />;
+      return <CosmosPreview mode="modal" />;
     case "nutriplan":
-      return <DynamicNutriPlan mode="modal" />;
+      return <NutriPlanPreview mode="modal" />;
   }
 }
 
@@ -106,7 +92,9 @@ export function PreviewModal({ project, onClose }: PreviewModalProps) {
             </button>
           </div>
 
-          <ModalContent key={project.id} id={project.id} />
+          <Suspense fallback={<LoadingPreview />}>
+            <ModalContent key={project.id} id={project.id} />
+          </Suspense>
 
           <p className="pf-helper">{project.previewGuide}</p>
         </div>

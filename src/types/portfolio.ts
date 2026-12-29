@@ -32,6 +32,7 @@ export interface EducationItem {
   readonly status: string;
   readonly completionDate: string;
   readonly icon: "study" | "school";
+  readonly verificationUrl?: string;
 }
 
 export interface ProjectRecord {

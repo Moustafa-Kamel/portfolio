@@ -51,9 +51,19 @@ export function AboutEducationSection({
               <small>
                 {entry.status} · {entry.completionDate}
               </small>
+              {entry.verificationUrl && (
+                <a className="pf-certificate pf-focus" href={entry.verificationUrl} target="_blank" rel="noopener noreferrer">
+                  Verify Certificate
+                </a>
+              )}
             </div>
           </div>
         ))}
+        <h3 className="pf-languages-heading">Languages</h3>
+        <dl className="pf-languages">
+          <div><dt>Arabic</dt><dd>Native</dd></div>
+          <div><dt>English</dt><dd>Conversational</dd></div>
+        </dl>
       </div>
     </section>
   );

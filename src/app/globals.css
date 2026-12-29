@@ -24,7 +24,7 @@
   --line: #dde2df;
   --hair: #1729441c;
   --focus-ring: #08796c;
-  --halo: #09736614;
+  --halo: #09736610;
   --border-rule: 1px solid var(--line);
   --hero-solid: #0a8276;
   --hero-edge: #0763576b;
@@ -43,7 +43,7 @@ html[data-theme="dark"] {
   --line: #ffffff1c;
   --hair: rgba(178, 202, 249, 0.14);
   --focus-ring: #b2bcff;
-  --halo: #4975ff1c;
+  --halo: #4975ff1b;
   --border-rule: 1px solid var(--line);
   --hero-solid: #314bfa;
   --hero-edge: #8ebfff8a;
@@ -647,8 +647,8 @@ html[data-theme="dark"] .pf-intro .pf-networks {
     pointer-events: none;
     background: #2037d5;
     opacity: 0.26;
-    -webkit-mask-image: url("/images/profile/moustafa-portrait.webp");
-    mask-image: url("/images/profile/moustafa-portrait.webp");
+    -webkit-mask-image: url("/images/profile/portrait-mask.webp");
+    mask-image: url("/images/profile/portrait-mask.webp");
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
@@ -673,81 +673,120 @@ html[data-theme="dark"] .pf-intro .pf-networks {
   }
 }
 
-/* Optional lightweight ambient glow + trailing ring (native cursor ALWAYS preserved) */
-.pf-ambient {
+/* Desktop dot is enabled only after a supported mouse event. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:where(.pf-custom-cursor:not(:has(dialog[open]))),
+  html:where(.pf-custom-cursor:not(:has(dialog[open]))) body,
+  html:where(.pf-custom-cursor:not(:has(dialog[open]))) body * {
+    cursor: none;
+  }
+
+  html.pf-custom-cursor input,
+  html.pf-custom-cursor textarea,
+  html.pf-custom-cursor [contenteditable]:not([contenteditable="false"]) {
+    cursor: text;
+  }
+
+  html.pf-custom-cursor select,
+  html.pf-custom-cursor iframe {
+    cursor: auto;
+  }
+}
+
+html:has(dialog[open]) :is(.pf-ambient, .pf-cursor-dot, .pf-follower) {
+  display: none;
+}
+
+.pf-ambient,
+.pf-cursor-dot,
+.pf-follower {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 440px;
-  height: 440px;
-  margin: -220px 0 0 -220px;
+  inset: 0 auto auto 0;
   pointer-events: none;
-  z-index: 3;
   opacity: 0;
-  background: radial-gradient(circle, var(--halo), transparent 68%);
-  transition: opacity 0.24s ease;
+  will-change: transform;
+}
+
+.pf-ambient {
+  transition: opacity .24s;
+  z-index: 3;
+  width: 520px;
+  height: 520px;
+  margin: -260px;
+  background: radial-gradient(circle,var(--halo),transparent 69%);
+}
+
+.pf-cursor-dot,
+.pf-follower {
+  z-index: 10010;
+  width: 0;
+  height: 0;
+}
+
+.pf-cursor-dot {
+  z-index: 10011;
 }
 
 .pf-follower {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  z-index: 60;
-  opacity: 0;
-  transition: opacity 0.2s ease;
+  mix-blend-mode: difference;
 }
 
+.pf-cursor-dot::before,
 .pf-follower-ring {
+  content: "";
   position: absolute;
   top: 0;
   left: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  transform: translate(-50%, -50%);
-  transition: transform 0.2s ease, opacity 0.16s ease, border-color 0.2s ease;
+  width: 12px;
+  height: 12px;
+  border-radius: 100%;
+  background: #f4f2ee;
+  transform: translate(-50%,-50%);
+  transition: transform .25s,background-color .2s,opacity .16s;
 }
 
-.pf-follower.is-link .pf-follower-ring {
-  transform: translate(-50%, -50%) scale(1.65);
-}
-
-.pf-follower.is-down .pf-follower-ring {
-  transform: translate(-50%, -50%) scale(0.72);
+.pf-cursor-dot::before {
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 0 1px #0a0e2a8c;
 }
 
 .pf-follower-tip {
   position: absolute;
   left: 14px;
   top: 14px;
-  padding: 7px 14px;
+  padding: 9px 17px;
   background: #1f30ff;
-  color: #ffffff;
-  font: 600 12px / 1.3 var(--font-body);
+  color: white;
+  font: 600 13px/1.4 var(--font-body);
   white-space: nowrap;
-  border-radius: 999px;
-  box-shadow: 0 8px 24px #07112633;
+  box-shadow: 0 8px 25px #07112633;
+  border-radius: 24px;
   opacity: 0;
-  transform: scale(0.75);
+  transform: scale(.65);
   transform-origin: 0 0;
-  transition: opacity 0.16s ease, transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: opacity .16s,transform .32s cubic-bezier(.2,.9,.3,1);
 }
 
 .pf-follower.is-flip-x .pf-follower-tip {
   left: auto;
   right: 14px;
-  transform-origin: 100% 0;
+  transform-origin: right;
 }
 
 .pf-follower.is-flip-y .pf-follower-tip {
   top: auto;
   bottom: 14px;
-  transform-origin: 0 100%;
+}
+
+.pf-follower.is-link,
+.pf-follower.is-caption {
+  mix-blend-mode: normal;
+}
+
+.pf-follower.is-link .pf-follower-ring {
+  background: #8f9bff;
+  transform: translate(-50%,-50%) scale(1.25);
 }
 
 .pf-follower.is-caption .pf-follower-ring {
@@ -759,13 +798,21 @@ html[data-theme="dark"] .pf-intro .pf-networks {
   transform: scale(1);
 }
 
+.pf-cursor-dot.is-down:before,
+.pf-follower.is-down .pf-follower-ring {
+  transform: translate(-50%,-50%) scale(.7);
+}
+
+
 .pf-ambient.is-visible,
+.pf-cursor-dot.is-visible,
 .pf-follower.is-visible {
   opacity: 1;
 }
 
 @media (hover: none), (prefers-reduced-motion: reduce), (forced-colors: active) {
   .pf-ambient,
+  .pf-cursor-dot,
   .pf-follower {
     display: none !important;
   }
@@ -1329,6 +1376,7 @@ html:has(dialog[open]) {
 
 .pf-sandbox.is-sample {
   height: 64cqw;
+  content-visibility: auto;
   overflow: hidden;
   font-size: 2.55cqw;
   user-select: none;
@@ -2120,25 +2168,17 @@ html[data-theme="dark"] .pf-footer {
   display: inline-block;
 }
 
-.pf-letter-hit,
 .pf-glyph {
   display: inline-block;
+  position: relative;
   vertical-align: baseline;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
-}
-
-.pf-glyph {
-  pointer-events: none;
   transform-origin: center 76%;
 }
 
-.pf-letter-hit {
-  position: relative;
-}
-
-.pf-letter-hit.is-active {
+.pf-glyph.is-active {
   z-index: 1;
 }
 
@@ -2168,10 +2208,6 @@ html[data-theme="dark"] .pf-footer {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pf-hero {
-    animation: pf-pop 0.46s ease-out;
-  }
-
   a:not([download]):focus-visible .pf-roll > span {
     animation: pf-roll 325ms cubic-bezier(.65,.01,.25,1) var(--delay);
   }
@@ -2239,7 +2275,7 @@ html[data-theme="dark"] .pf-footer {
   .pf-stack ul {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px 18px;
+    gap: 24px;
   }
 
 }
@@ -2500,6 +2536,10 @@ html[data-theme="dark"] .pf-footer {
 
   .pf-hero {
     grid-template-columns: minmax(0, 1fr) 31%;
+  }
+
+  .pf-stack ul {
+    gap: 20px 12px;
   }
 
   .pf-skill {
@@ -2956,4 +2996,42 @@ html[data-theme="dark"] .pf-footer {
     padding-inline: 5px;
     white-space: nowrap;
   }
+}
+
+.pf-about .pf-languages-heading {
+  margin: 28px 0 12px;
+  font-size: 18px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+
+.pf-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  font-size: 14px;
+}
+
+.pf-languages > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.pf-languages dt {
+  font-weight: 580;
+  color: var(--ink);
+}
+
+.pf-languages dd {
+  color: var(--text);
+}
+
+.pf-certificate {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 13px;
+  text-underline-offset: 3px;
 }
